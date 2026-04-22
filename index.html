@@ -119,11 +119,16 @@ let dieselEmi = emi(dp, interestRate, loanYears);
 let petrolResaleVal = pp * pr;
 let dieselResaleVal = dp * dr;
 
-// total cost after 5 yrs
+// total km in 5 years
 let km5 = kmYear * 5;
 
-let totalPetrol = (petrolCost * km5) + pp - petrolResaleVal;
-let totalDiesel = (dieselCost * km5) + dp - dieselResaleVal;
+// running cost (fuel + service)
+let runningPetrol = petrolCost * km5;
+let runningDiesel = dieselCost * km5;
+
+// total ownership cost
+let totalPetrol = runningPetrol + pp - petrolResaleVal;
+let totalDiesel = runningDiesel + dp - dieselResaleVal;
 
 document.getElementById("output").innerHTML = `
 Cost/km Petrol: ₹${petrolCost.toFixed(2)} <br>
@@ -134,7 +139,12 @@ Break-even: <b>${breakKm.toFixed(0)} km</b> (~${years.toFixed(1)} yrs)<br><br>
 EMI Petrol: ₹${petrolEmi.toFixed(0)}<br>
 EMI Diesel: ₹${dieselEmi.toFixed(0)}<br><br>
 
-5-Year Total Cost:<br>
+--- 5 Year Analysis --- <br><br>
+
+Running Cost (Petrol): ₹${runningPetrol.toFixed(0)}<br>
+Running Cost (Diesel): ₹${runningDiesel.toFixed(0)}<br><br>
+
+Total Cost After Resale:<br>
 Petrol: ₹${totalPetrol.toFixed(0)}<br>
 Diesel: ₹${totalDiesel.toFixed(0)}
 `;
