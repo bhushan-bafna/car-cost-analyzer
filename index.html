@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Kia Sonet Cost Analyzer</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { font-family: Arial; background:#f4f6f8; padding:20px; }
+.container { max-width:800px; margin:auto; background:white; padding:20px; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.1);}
+h2 { text-align:center; }
+h3 { margin-top:20px; }
+input { width:100%; padding:8px; margin:6px 0; }
+button { width:100%; padding:10px; background:#007bff; color:white; border:none; cursor:pointer; }
+.result { margin-top:20px; font-weight:bold; }
+canvas { margin-top:20px; }
+</style>
+</head>
+
+<body>
+<div class="container">
+<h2>🚗 Kia Sonet Petrol vs Diesel Analyzer</h2>
+
+<h3>💸 Car Price</h3>
+<label>Petrol Price</label>
+<input id="petrolPrice" value="1615675">
+<label>Diesel Price</label>
+<input id="dieselPrice" value="1712387">
+
+<h3>⛽ Mileage & Fuel</h3>
+<label>Petrol Mileage (km/l)</label>
+<input id="petrolMileage" value="10">
+<label>Diesel Mileage (km/l)</label>
+<input id="dieselMileage" value="14">
+<label>Petrol Price (₹/L)</label>
+<input id="petrolFuel" value="104">
+<label>Diesel Price (₹/L)</label>
+<input id="dieselFuel" value="92">
+
+<h3>🛠 Service Cost (Yearly)</h3>
+<label>Petrol Service</label>
+<input id="petrolService" value="8000">
+<label>Diesel Service</label>
+<input id="dieselService" value="12000">
+
+<h3>📅 Usage</h3>
+<label>Yearly KM</label>
+<input id="yearlyKm" value="10000">
+
+<h3>🏦 Loan Details</h3>
+<label>Interest (%)</label>
+<input id="interest" value="9">
+<label>Loan Years</label>
+<input id="yearsLoan" value="5">
+
+<h3>🔁 Resale After 5 Years (%)</h3>
+<label>Petrol</label>
+<input id="petrolResale" value="50">
+<label>Diesel</label>
+<input id="dieselResale" value="60">
+
+<button onclick="calculate()">Analyze</button>
+
+<div class="result" id="output"></div>
+<canvas id="chart"></canvas>
+</div>
+
+<script>
+let chart;
+
+function emi(principal, rate, years){
+    let r = rate/12/100;
+    let n = years*12;
+    return (principal*r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1);
+}
+
+function calculate(){
+
+let pp = +document.getElementById("petrolPrice").value;
+let dp = +document.getElementById("dieselPrice").value;
+
+let pm = +document.getElementById("petrolMileage").value;
+let dm = +document.getElementById("dieselMileage").value;
+
+let pf = +document.getElementById("petrolFuel").value;
+let df = +document.getElementById("dieselFuel").value;
+
+let ps = +document.getElementById("petrolService").value;
+let ds = +document.getElementById("dieselService").value;
+
+let kmYear = +document.getElementById("yearlyKm").value;
+
+let interestRate = +document.getElementById("interest").value;
+let loanYears = +document.getElementById("yearsLoan").value;
+
+let pr = +document.getElementById("petrolResale").value/100;
+let dr = +document.getElementById("dieselResale").value/100;
+
+// cost per km
+let petrolCost = (pf/pm) + (ps/kmYear);
+let dieselCost = (df/dm) + (ds/kmYear);
+
+let priceDiff = dp - pp;
+let savings = petrolCost - dieselCost;
+
+if (savings <= 0) {
+    document.getElementById("output").innerHTML = "Diesel has no cost advantage.";
+    return;
+}
+
+let breakKm = priceDiff / savings;
+let years = breakKm / kmYear;
+
+// EMI
+let petrolEmi = emi(pp, interestRate, loanYears);
+let dieselEmi = emi(dp, interestRate, loanYears);
+
+// resale
+let petrolResaleVal = pp * pr;
+let dieselResaleVal = dp * dr;
+
+// total cost after 5 yrs
+let km5 = kmYear * 5;
+
+let totalPetrol = (petrolCost * km5) + pp - petrolResaleVal;
+let totalDiesel = (dieselCost * km5) + dp - dieselResaleVal;
+
+document.getElementById("output").innerHTML = `
+Cost/km Petrol: ₹${petrolCost.toFixed(2)} <br>
+Cost/km Diesel: ₹${dieselCost.toFixed(2)} <br><br>
+
+Break-even: <b>${breakKm.toFixed(0)} km</b> (~${years.toFixed(1)} yrs)<br><br>
+
+EMI Petrol: ₹${petrolEmi.toFixed(0)}<br>
+EMI Diesel: ₹${dieselEmi.toFixed(0)}<br><br>
+
+5-Year Total Cost:<br>
+Petrol: ₹${totalPetrol.toFixed(0)}<br>
+Diesel: ₹${totalDiesel.toFixed(0)}
+`;
+
+// chart
+let labels = [];
+let petrolLine = [];
+let dieselLine = [];
+
+for(let i=0;i<=100000;i+=5000){
+    labels.push(i);
+    petrolLine.push(i * petrolCost + pp);
+    dieselLine.push(i * dieselCost + dp);
+}
+
+if(chart) chart.destroy();
+
+chart = new Chart(document.getElementById("chart"), {
+    type: 'line',
+    data: {
+        labels: labels,
+        datasets: [
+            {label:'Petrol Total Cost', data: petrolLine},
+            {label:'Diesel Total Cost', data: dieselLine}
+        ]
+    }
+});
+}
+</script>
+
+</body>
+</html>
